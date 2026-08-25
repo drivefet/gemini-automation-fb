@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>KikiLogin Automation Manager</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; background-color: #f4f7f6; }
+        .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .form-group { margin-bottom: 15px; }
+        label { font-weight: bold; display: block; margin-bottom: 5px; }
+        textarea, input[type="text"] { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { background-color: #28a745; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; font-size: 16px; }
+        button:disabled { background-color: #6c757d; }
+        .log-box { background: #1e1e1e; color: #00ff66; padding: 15px; height: 300px; overflow-y: scroll; border-radius: 4px; font-family: monospace; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>KikiLogin Automation Control Panel</h2>
+    
+    <div class="form-group">
+        <label>API Proxy Xoay:</label>
+        <input type="text" id="proxyApi" placeholder="https://api.proxydancu.com/getip/us/5a0b2xxxx">
+    </div>
+
+    <div class="form-group">
+        <label>Danh sách Profile ID (Mỗi dòng 1 ID):</label>
+        <textarea id="profileIds" rows="6" placeholder="profile_id_1&#10;profile_id_2&#10;profile_id_3"></textarea>
+    </div>
+
+    <button id="btnStart" onclick="startProcess()">Bắt đầu Chạy</button>
+
+    <h3>Trạng thái & Nhật ký:</h3>
+    <div class="log-box" id="logContainer"></div>
+</div>
+
+<script>
+    async function startProcess() {
+        const proxyApi = document.getElementById('proxyApi').value.trim();
+        const profileIdsText = document.getElementById('profileIds').value.trim();
+        const profileIds = profileIdsText.split('\n').filter(id => id.trim() !== '');
+
+        if (profileIds.length === 0) {
+            alert('Vui lòng nhập ít nhất 1 Profile ID!');
+            return;
+        }
+
+        const btn = document.getElementById('btnStart');
+        btn.disabled = true;
+
+        const res = await fetch('/api/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ proxyApi, profileIds })
+        });
+
+        const data = await res.json();
+        alert(data.message);
+    }
+
+    // Cập nhật log mỗi 2 giây
+    setInterval(async () => {
+        try {
+            const res = await fetch('/api/logs');
+            const data = await res.json();
+            
+            const logContainer = document.getElementById('logContainer');
+            logContainer.innerHTML = data.logs.join('<br>');
+            logContainer.scrollTop = logContainer.scrollHeight;
+
+            document.getElementById('btnStart').disabled = data.isRunning;
+        } catch (e) {}
+    }, 2000);
+</script>
+
+</body>
+</html>
